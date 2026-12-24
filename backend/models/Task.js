@@ -1,39 +1,73 @@
 
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
 
-const UserSchema = new mongoose.Schema(
+// Todo checklist schema
+const todoSchema = new mongoose.Schema({
+  text: {
+    type: String,
+    required: true,
+  },
+
+  completed: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+// Task schema
+const taskSchema = new mongoose.Schema(
   {
-    name: {
+    title: {
       type: String,
       required: true,
-      trim: true,
     },
 
-    email: {
+    description: {
       type: String,
+    },
+
+    priority: {
+      type: String,
+      enum: ["Low", "Medium", "High"],
+      default: "Medium",
+    },
+
+    status: {
+      type: String,
+      enum: ["Pending", "In Progress", "Completed"],
+      default: "Pending",
+    },
+
+    dueDate: {
+      type: Date,
       required: true,
-      unique: true,
-      lowercase: true,
-      trim: true,
     },
 
-    password: {
-      type: String,
-      required: true,
-      minlength: 6,
-      select: false,
+    assignedTo: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
     },
 
-    profileImageUrl: {
-      type: String,
-      default: null,
-    },
+    attachments: [
+      {
+        type: String,
+      },
+    ],
 
-    role: {
-      type: String,
-      enum: ["admin", "member"],
-      default: "member",
+    todoChecklist: [todoSchema],
+
+    progress: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
     },
   },
   {
@@ -41,16 +75,4 @@ const UserSchema = new mongoose.Schema(
   }
 );
 
-// Hash password before saving
-UserSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
-
-  this.password = await bcrypt.hash(this.password, 10);
-});
-
-// Compare passwords
-UserSchema.methods.comparePassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
-};
-
-module.exports = mongoose.model("User", UserSchema);
+module.exports = mongoose.model("Task", taskSchema);
