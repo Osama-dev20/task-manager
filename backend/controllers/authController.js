@@ -16,7 +16,7 @@ const generateToken = (userId) => {
 // @access  Public
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, adminInviteToken } = req.body || {};
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -36,6 +36,12 @@ const registerUser = async (req, res) => {
       name,
       email,
       password,
+      // يصبح admin فقط إذا أرسل الرمز السري الصحيح
+      role:
+        process.env.ADMIN_INVITE_TOKEN &&
+        adminInviteToken === process.env.ADMIN_INVITE_TOKEN
+          ? "admin"
+          : "member",
     });
 
     const token = generateToken(user._id);
@@ -61,7 +67,13 @@ const registerUser = async (req, res) => {
 // @access  Public
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
+
+    if (typeof email !== "string" || typeof password !== "string") {
+      return res.status(400).json({
+        message: "Please provide email and password",
+      });
+    }
 
     const user = await User.findOne({ email }).select("+password");
 
@@ -121,7 +133,9 @@ const updateUserProfile = async (req, res) => {
       });
     }
 
-    const { name, email, profileImageUrl } = req.body;
+    const { name, email, password, profileImageUrl } = req.body || {};
+
+    if (password) user.password = password;
 
     if (name !== undefined) user.name = name;
     if (email !== undefined) user.email = email;
@@ -152,7 +166,20 @@ const updateUserProfile = async (req, res) => {
   }
 };
 
+// @desc    Upload profile image
+// @route   POST /api/auth/upload-image
+// @access  Public (used before registration)
+const uploadImage = (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: "No file uploaded" });
+  }
+
+  const imageUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
+  res.status(200).json({ imageUrl });
+};
+
 module.exports = {
+  uploadImage,
   registerUser,
   loginUser,
   getUserProfile,
