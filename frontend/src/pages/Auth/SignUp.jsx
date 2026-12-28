@@ -1,9 +1,9 @@
 import React from 'react'
 
-const SignUp = () => {
+function SignUp() {
   return (
     <div>
-      <p>SignUp</p>
+      
     </div>
   )
 }

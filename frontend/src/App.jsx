@@ -1,6 +1,6 @@
-import { BrowserRouter as Router , Routes , Route } from "react-router-dom"
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
-//Auth
+// Auth
 import Login from "./pages/Auth/Login";
 import SignUp from "./pages/Auth/SignUp";
 
@@ -9,41 +9,39 @@ import Dashboard from "./pages/Admin/Dashboard";
 import CreateTask from "./pages/Admin/CreateTask";
 import ManageUsers from "./pages/Admin/ManageUsers";
 import ManageTasks from "./pages/Admin/ManageTasks";
-import PrivteRoute from "./routes/PrivateRoute"
 
 // User
 import UserDashboard from "./pages/User/UserDashboard";
-import MyTasks from "./pages/User/MyTasks"
-import ViewTaskDetails from "./pages/User/ViewTaskDetails"
+import MyTasks from "./pages/User/MyTasks";
+import ViewTaskDetails from "./pages/User/ViewTaskDetails";
 
+import PrivateRoute from "./routes/PrivateRoute";
 
 const App = () => {
   return (
-    <div>
-       <Router>
-        <Routes>
-           <Route path="/login"  element={<Login/>} />
-           <Route path="/signUp" element={<SignUp/>} />
+    <Router>
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
 
-           {/* Admin Routes */}
-          <Route element={<PrivteRoute  allowedRoles={["admin"]} />}> 
-            <Route path="./pages/Admin/Dashboard.jsx" element={<Dashboard />} />
-            <Route path="./pages/Admin/ManageTasks.jsx" element={<ManageTasks />} />
-            <Route path="./pages/Admin/CreateTask.jsx" element={<CreateTask />} />
-            <Route path="./pages/Admin/ManageUsers.jsx" element={<ManageUsers />} />
-          </Route>
+        {/* Admin Routes */}
+        <Route element={<PrivateRoute allowedRoles={["admin"]} />}>
+          <Route path="/admin/dashboard" element={<Dashboard />} />
+          <Route path="/admin/tasks" element={<ManageTasks />} />
+          <Route path="/admin/create-task" element={<CreateTask />} />
+          <Route path="/admin/users" element={<ManageUsers />} />
+        </Route>
 
-           {/* Useds Routes */}
-          <Route element={<PrivteRoute  allowedRoles={["user"]} />}> 
-            <Route path="./pages/User/UserDashboard.jsx" element={<UserDashboard />} />
-            <Route path="./pages/User/MyTasks.jsx" element={<MyTasks />} />
-            <Route path="./pages/User/ViewTaskDetails.jsx" element={<ViewTaskDetails/>}/>
-          </Route> 
+        {/* User Routes */}
+        <Route element={<PrivateRoute allowedRoles={["member"]} />}>
+          <Route path="/user/dashboard" element={<UserDashboard />} />
+          <Route path="/user/tasks" element={<MyTasks />} />
+          <Route path="/user/tasks/:id" element={<ViewTaskDetails />} />
+        </Route>
+      </Routes>
+    </Router>
+  );
+};
 
-        </Routes>
-       </Router>
-    </div>
-  )
-}
-
-export default App
+export default App;
