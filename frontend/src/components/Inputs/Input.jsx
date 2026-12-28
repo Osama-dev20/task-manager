@@ -1,8 +1,9 @@
 const Input = ({ label, value, type = "text", placeholder, onChange, required = false, rightElement }) => {
-  return (
+return (
     <div className="input-group">
       <label className="field">
         {label}
+
         <div className="field-box">
           <input
             type={type}
@@ -11,6 +12,7 @@ const Input = ({ label, value, type = "text", placeholder, onChange, required = 
             onChange={onChange}
             required={required}
           />
+
           {rightElement}
         </div>
       </label>

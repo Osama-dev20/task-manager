@@ -5,23 +5,35 @@ import { LuEye, LuEyeOff } from "react-icons/lu";
 import AuthLayout from "../../components/layouts/AuthLayout";
 import Input from "../../components/inputs/Input";
 
+import { validateEmail } from "../../utils/helper";
+
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-
+  
+  
   const handleLogin = (e) => {
     e.preventDefault();
-
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters");
+  
+    if (!validateEmail(email)) {
+      setError("Please enter a valid email address.");
       return;
     }
-
+  
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+  
     setError("");
-    console.log({ email, password });  //  API هنا
+  
+    console.log({ email, password });
+  
+    // API هنا
   };
+  
 
   return (
     <AuthLayout>
