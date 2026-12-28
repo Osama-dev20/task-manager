@@ -1,6 +1,6 @@
 
 import "./auth.css";
-import photo2 from "../../assets/images/photo2.jpg";
+import photo2 from "../../assets/images/img1.png";
 
 export default function AuthLayout({ children }) {
   return (
@@ -10,7 +10,6 @@ export default function AuthLayout({ children }) {
 
         <header className="auth-header">
           <div className="auth-brand">
-            <div className="auth-brand-icon">T</div>
             <span>Task Manager</span>
           </div>
           <span className="auth-header-text">
