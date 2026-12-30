@@ -1,11 +1,2 @@
-import React from 'react'
-
-const Dashboard = () => {
-  return (
-    <div>
-      
-    </div>
-  )
-}
-
-export default Dashboard
+import DashboardView from "../Shared/DashboardView";
+export default function Dashboard() { return <DashboardView admin />; }

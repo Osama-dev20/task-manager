@@ -1,11 +1,2 @@
-import React from 'react'
-
-const ManageTasks = () => {
-  return (
-    <div>
-      
-    </div>
-  )
-}
-
-export default ManageTasks
+import TaskList from "../Shared/TaskList";
+export default function ManageTasks() { return <TaskList admin />; }

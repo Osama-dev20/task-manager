@@ -1,11 +1,2 @@
-import React from 'react'
-
-const UserDashboard = () => {
-  return (
-    <div>
-      
-    </div>
-  )
-}
-
-export default UserDashboard
+import DashboardView from "../Shared/DashboardView";
+export default function UserDashboard() { return <DashboardView admin={false} />; }

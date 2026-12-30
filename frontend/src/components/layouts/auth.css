@@ -64,3 +64,6 @@ input, button { font: inherit; }
   .auth-side { display: none; }
   .auth-grid { grid-template-columns: 1fr; }
 }
+.auth-btn:disabled { opacity: .65; cursor: wait; }
+.auth { min-height: 100dvh; }
+@media(max-width:768px) { .auth-content { padding:24px 0; } }
