@@ -287,3 +287,9 @@
   .workspace-sidebar { visibility:hidden; }
   .workspace-sidebar.open { visibility:visible; }
 }
+.role-pill.role-manager { color:#7852bf; background:#f0e9fc; }
+.role-pill.role-member { color:#377181; background:#e5f4f8; }
+.theme-dark .role-pill.role-manager { color:#dbbaff; background:#463660; }
+.theme-dark .role-pill.role-member { color:#93def5; background:#183e51; }
+.member-card-top .member-role { display:inline-flex; margin-top:5px; font-size:10px; padding:3px 8px; }
+.member-role-actions { margin-top:14px; }

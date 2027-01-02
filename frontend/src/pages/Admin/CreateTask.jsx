@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { LuArrowLeft, LuPlus, LuTrash2, LuLink2, LuCheck, LuSave } from "react-icons/lu";
 import toast from "react-hot-toast";
+import { useAuth } from "../../context/AuthContext";
+import { roleBase } from "../../utils/roles";
 import api from "../../utils/axiosinstance";
 import { API_PATHS as P } from "../../utils/apiPaths";
 import { errorMessage } from "../../utils/services";
@@ -11,6 +13,8 @@ import { Avatar, PageHeader, ResourceState, SearchField } from "../../components
 
 function TaskForm({ task, users }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const base = roleBase(user.role);
   const [form, setForm] = useState(() => ({
     title: task?.title || "", description: task?.description || "",
     priority: task?.priority || "Medium", dueDate: dateKey(task?.dueDate) || todayKey(),
@@ -42,7 +46,7 @@ function TaskForm({ task, users }) {
       const body = { ...form, title: form.title.trim(), description: form.description.trim() };
       const { data } = task ? await api.put(P.TASKS.UPDATE_TASK(task._id), body) : await api.post(P.TASKS.CREATE_TASK, body);
       toast.success(task ? "Task updated" : "Task created");
-      navigate(`/admin/tasks/${data.task._id}`);
+      navigate(`${base}/tasks/${data.task._id}`);
     } catch (err) { setError(errorMessage(err)); }
     finally { setBusy(false); }
   }
@@ -63,16 +67,17 @@ function TaskForm({ task, users }) {
     </div>
     <div className="form-side"><section className="surface form-panel"><h2>Assign to</h2><p className="muted small">Select one or more team members.</p><SearchField value={query} onChange={setQuery} placeholder="Find a member…" />
       <div className="member-select">{matching.map(u => <label className="member-option" key={u._id}><Avatar user={u} /><span><strong>{u.name}</strong><small>{u.email}</small></span><input type="checkbox" checked={form.assignedTo.includes(u._id)} onChange={e => update("assignedTo", e.target.checked ? [...form.assignedTo, u._id] : form.assignedTo.filter(id => id !== u._id))} /></label>)}{!matching.length && <p className="muted small">{users.length ? "No matching members." : "No members yet. Members can register an account first."}</p>}</div><p className="muted small">{form.assignedTo.length} selected</p></section>
-      <section className="surface form-panel"><h2>{task ? "Save changes" : "Publish task"}</h2><p className="muted small">{task ? "Changes will update the existing task." : "Assigned members will see this task in their workspace."}</p>{error && <p className="form-error" role="alert">{error}</p>}<button type="submit" className="btn primary full" disabled={busy}><LuSave />{busy ? "Saving…" : task ? "Save changes" : "Create task"}</button><Link className="btn secondary full" to={task ? `/admin/tasks/${task._id}` : "/admin/tasks"}>Cancel</Link></section>
+      <section className="surface form-panel"><h2>{task ? "Save changes" : "Publish task"}</h2><p className="muted small">{task ? "Changes will update the existing task." : "Assigned members will see this task in their workspace."}</p>{error && <p className="form-error" role="alert">{error}</p>}<button type="submit" className="btn primary full" disabled={busy}><LuSave />{busy ? "Saving…" : task ? "Save changes" : "Create task"}</button><Link className="btn secondary full" to={task ? `${base}/tasks/${task._id}` : base + "/tasks"}>Cancel</Link></section>
     </div>
   </form>;
 }
 export default function CreateTask() {
   const { id } = useParams();
+  const { user } = useAuth();
   const users = useResource(P.USERS.GET_ALL_USERS);
   const task = useResource(id ? P.TASKS.GET_TASK_BY_ID(id) : null);
   return <>
-    <Link className="back-link" to="/admin/tasks"><LuArrowLeft /> Back to tasks</Link>
+    <Link className="back-link" to={roleBase(user.role) + "/tasks"}><LuArrowLeft /> Back to tasks</Link>
     <PageHeader title={id ? "Edit task" : "Create task"} subtitle={id ? "Update the assignment and its checklist." : "Set up a task, choose a deadline and assign your team."} />
     <ResourceState resource={users}><ResourceState resource={task}>{users.data && (!id || task.data) && <TaskForm key={id || "new"} task={task.data} users={users.data} />}</ResourceState></ResourceState>
   </>;

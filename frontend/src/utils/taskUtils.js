@@ -1,3 +1,4 @@
+import { roleBase } from "./roles";
 export const STATUSES = ["Pending", "In Progress", "Completed"];
 export const PRIORITIES = ["Low", "Medium", "High"];
 export const STATUS_COLORS = { Pending: "#8054de", "In Progress": "#1597be", Completed: "#24a86a" };
@@ -7,7 +8,7 @@ export const formatDate = (value) => value ? new Intl.DateTimeFormat("en", { day
 export const dateKey = (value) => value ? new Date(value).toISOString().slice(0, 10) : "";
 export const todayKey = () => dateKey(new Date());
 export const getId = (user) => typeof user === "string" ? user : user?._id;
-export const taskUrl = (role, id) => `/${role === "admin" ? "admin" : "user"}/tasks/${id}`;
+export const taskUrl = (role, id) => `${roleBase(role)}/tasks/${id}`;
 export const safeLink = (value) => {
   try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) ? url.href : null; }
   catch { return null; }

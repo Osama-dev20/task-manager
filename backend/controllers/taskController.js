@@ -1,10 +1,11 @@
 const Task = require("../models/Task");
+const { canManageTasks, canAccessTask, taskScopeFor } = require("../utils/roles");
 
 const STATUSES = ["Pending", "In Progress", "Completed"];
 const PRIORITIES = ["Low", "Medium", "High"];
 const USER_FIELDS = "name email profileImageUrl";
 
-// الحقول المسموح للأدمن بإرسالها
+// Fields that admins and managers can edit
 const FIELDS = [
   "title",
   "description",
@@ -19,11 +20,6 @@ const pickFields = (body = {}) =>
   Object.fromEntries(
     FIELDS.filter((key) => body[key] !== undefined).map((key) => [key, body[key]])
   );
-
-const isAssigned = (task, userId) =>
-  task.assignedTo.some((id) => String(id._id || id) === String(userId));
-
-const canAccess = (task, user) => user.role === "admin" || isAssigned(task, user._id);
 
 // حساب نسبة الإنجاز والحالة من قائمة المهام الفرعية
 const syncProgress = (task) => {
@@ -45,7 +41,7 @@ const findTask = async (req, res) => {
     return null;
   }
 
-  if (!canAccess(task, req.user)) {
+  if (!canAccessTask(task, req.user)) {
     res.status(403).json({ message: "Not allowed to access this task" });
     return null;
   }
@@ -79,12 +75,9 @@ const buildDashboard = async (filter) => {
   return { total, byStatus, byPriority, overdue, recentTasks };
 };
 
-const scopeFor = (user) =>
-  user.role === "admin" ? {} : { assignedTo: user._id };
-
 // GET /api/tasks?status=Pending
 const getTasks = async (req, res) => {
-  const scope = scopeFor(req.user);
+  const scope = taskScopeFor(req.user);
   const { status } = req.query;
   const filter = STATUSES.includes(status) ? { ...scope, status } : scope;
 
@@ -97,7 +90,7 @@ const getTasks = async (req, res) => {
   res.json({ tasks, summary: { All: total, ...summary } });
 };
 
-// GET /api/tasks/dashboard  (admin)
+// GET /api/tasks/dashboard  (admin or manager)
 const getDashboard = async (req, res) => {
   res.json(await buildDashboard({}));
 };
@@ -116,7 +109,7 @@ const getTaskById = async (req, res) => {
   res.json(task);
 };
 
-// POST /api/tasks  (admin)
+// POST /api/tasks  (admin or manager)
 const createTask = async (req, res) => {
   const task = new Task({ ...pickFields(req.body), createdBy: req.user._id });
   syncProgress(task);
@@ -125,7 +118,7 @@ const createTask = async (req, res) => {
   res.status(201).json({ message: "Task created successfully", task });
 };
 
-// PUT /api/tasks/:id  (admin)
+// PUT /api/tasks/:id  (admin or manager)
 const updateTask = async (req, res) => {
   const task = await findTask(req, res);
   if (!task) return;
@@ -178,7 +171,19 @@ const updateChecklist = async (req, res) => {
     return res.status(400).json({ message: "todoChecklist must be an array" });
   }
 
-  task.todoChecklist = todoChecklist;
+  // A member may mark existing checklist items only; editing checklist content
+  // is reserved for admins and managers. Use saved identifiers and text.
+  if (!canManageTasks(req.user.role)) {
+    const current = task.todoChecklist;
+    const valid = todoChecklist.length === current.length && todoChecklist.every((entry, i) =>
+      entry && String(entry._id) === String(current[i]._id) &&
+      entry.text === current[i].text && typeof entry.completed === "boolean"
+    );
+    if (!valid) return res.status(403).json({ message: "Members may only change checklist completion" });
+    current.forEach((entry, i) => { entry.completed = todoChecklist[i].completed; });
+  } else {
+    task.todoChecklist = todoChecklist;
+  }
   syncProgress(task);
   await task.save();
   await task.populate("assignedTo", USER_FIELDS);

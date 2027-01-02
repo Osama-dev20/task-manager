@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link } from "react-router-dom";
 import { LuLayoutDashboard, LuClipboardList, LuSquarePlus, LuUsersRound, LuCalendarDays, LuChartNoAxesCombined, LuBell, LuSettings, LuLogOut, LuMenu, LuX, LuCheckCheck } from "react-icons/lu";
 import { useAuth } from "../../context/AuthContext";
 import { Avatar } from "../workspace/UI";
+import { canManageTasks, roleBase, roleLabel } from "../../utils/roles";
 import { readPreferences } from "../../utils/taskUtils";
 import "../workspace/workspace.css";
 
@@ -17,14 +18,14 @@ export default function WorkspaceLayout() {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [preferences, setPreferences] = useState(() => readPreferences(user._id));
-  const admin = user.role === "admin";
-  const base = admin ? "/admin" : "/user";
+  const managing = canManageTasks(user.role);
+  const base = roleBase(user.role);
   const entries = [
     common[0],
-    [admin ? "Manage Tasks" : "My Tasks", "tasks", LuClipboardList],
-    ...(admin ? [["Create Task", "create-task", LuSquarePlus], ["Team Members", "users", LuUsersRound]] : []),
+    [managing ? "Manage Tasks" : "My Tasks", "tasks", LuClipboardList],
+    ...(managing ? [["Create Task", "create-task", LuSquarePlus], ["Team Members", "users", LuUsersRound]] : []),
     common[1],
-    ...(admin ? [["Reports", "reports", LuChartNoAxesCombined]] : []),
+    ...(managing ? [["Reports", "reports", LuChartNoAxesCombined]] : []),
     ...common.slice(2)
   ];
   useEffect(() => {
@@ -41,12 +42,12 @@ export default function WorkspaceLayout() {
       <div className="top-actions">
         <Link to={base + "/notifications"} className="icon-btn" aria-label="Notifications"><LuBell /></Link>
         <div className="header-divider" />
-        <Link className="header-profile" to={base + "/settings"}><Avatar user={user} size={34} /><span>{user.name}<small>{admin ? "Administrator" : "Team member"}</small></span></Link>
+        <Link className="header-profile" to={base + "/settings"}><Avatar user={user} size={34} /><span>{user.name}<small>{roleLabel(user.role)}</small></span></Link>
       </div>
     </header>
     {mobileOpen && <button className="mobile-shade" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
     <aside className={`workspace-sidebar ${mobileOpen ? "open" : ""}`}>
-      <div className="sidebar-profile"><Avatar user={user} size={68} /><strong>{user.name}</strong><span className="sidebar-email" title={user.email}>{user.email}</span><span className="role-pill">{admin ? "Admin" : "Member"}</span></div>
+      <div className="sidebar-profile"><Avatar user={user} size={68} /><strong>{user.name}</strong><span className="sidebar-email" title={user.email}>{user.email}</span><span className={`role-pill role-${user.role}`}>{roleLabel(user.role)}</span></div>
       <nav aria-label="Workspace navigation"><div className="nav-section">WORKSPACE</div>
         {entries.map(([label, path, Icon]) => <NavLink key={path} to={base + "/" + path} end={path === "dashboard"} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}><Icon size={19} /><span>{label}</span></NavLink>)}
       </nav>

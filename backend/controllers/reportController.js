@@ -1,6 +1,7 @@
 const ExcelJS = require("exceljs");
 const Task = require("../models/Task");
 const User = require("../models/User");
+const { TEAM_ROLES } = require("../utils/roles");
 
 const sendExcel = async (res, filename, columns, rows) => {
   const workbook = new ExcelJS.Workbook();
@@ -18,7 +19,7 @@ const sendExcel = async (res, filename, columns, rows) => {
   res.end();
 };
 
-// GET /api/reports/tasks  (admin)
+// GET /api/reports/tasks (admin or manager)
 const exportTasks = async (req, res) => {
   const tasks = await Task.find().populate("assignedTo", "name");
 
@@ -47,7 +48,7 @@ const exportTasks = async (req, res) => {
 // GET /api/reports/users  (admin)
 const exportUsers = async (req, res) => {
   const [users, tasks] = await Promise.all([
-    User.find({ role: "member" }),
+    User.find({ role: { $in: TEAM_ROLES } }).select("name email role"),
     Task.find().select("assignedTo status"),
   ]);
 
@@ -58,6 +59,7 @@ const exportUsers = async (req, res) => {
     return {
       name: user.name,
       email: user.email,
+      role: user.role,
       total: own.length,
       pending: count("Pending"),
       inProgress: count("In Progress"),
@@ -71,6 +73,7 @@ const exportUsers = async (req, res) => {
     [
       ["Name", "name"],
       ["Email", "email"],
+      ["Role", "role"],
       ["Total Tasks", "total"],
       ["Pending", "pending"],
       ["In Progress", "inProgress"],

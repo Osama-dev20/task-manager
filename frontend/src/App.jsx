@@ -17,6 +17,7 @@ import PrivateRoute from "./routes/PrivateRoute";
 import WorkspaceLayout from "./components/layouts/WorkspaceLayout";
 import AuthProvider from "./context/AuthProvider";
 import { useAuth, homeFor } from "./context/AuthContext";
+import { ROLES, roleBase } from "./utils/roles";
 
 function Home() {
   const {user, loading, sessionError, retry, logout} = useAuth();
@@ -30,21 +31,23 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<SignUp />} />
-      <Route element={<PrivateRoute allowedRoles={["admin"]} />}>
-        <Route path="/admin" element={<WorkspaceLayout key="admin" />}>
-          <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="tasks" element={<ManageTasks />} />
-          <Route path="tasks/:id" element={<ViewTaskDetails />} />
-          <Route path="tasks/:id/edit" element={<CreateTask />} />
-          <Route path="create-task" element={<CreateTask />} />
-          <Route path="users" element={<ManageUsers />} />
-          <Route path="calendar" element={<Calendar />} />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="settings" element={<Settings />} />
+      {[ROLES.ADMIN, ROLES.MANAGER].map(role => (
+        <Route key={role} element={<PrivateRoute allowedRoles={[role]} />}>
+          <Route path={roleBase(role)} element={<WorkspaceLayout key={role} />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="tasks" element={<ManageTasks />} />
+            <Route path="tasks/:id" element={<ViewTaskDetails />} />
+            <Route path="tasks/:id/edit" element={<CreateTask />} />
+            <Route path="create-task" element={<CreateTask />} />
+            <Route path="users" element={<ManageUsers />} />
+            <Route path="calendar" element={<Calendar />} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="reports" element={<Reports />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
         </Route>
-      </Route>
+      ))}
       <Route element={<PrivateRoute allowedRoles={["member"]} />}>
         <Route path="/user" element={<WorkspaceLayout key="member" />}>
           <Route index element={<Navigate to="dashboard" replace />} />

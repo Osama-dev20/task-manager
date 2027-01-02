@@ -19,7 +19,7 @@ tasks = [dict(_id=f"t{i}", title=title, description="Plan, implement and review 
 account = admin
 requests = []
 def scoped():
-    return tasks if account["role"]=="admin" else [t for t in tasks if any(u["_id"]==account["_id"] for u in t["assignedTo"])]
+    return tasks if account["role"] in ("admin","manager") else [t for t in tasks if any(u["_id"]==account["_id"] for u in t["assignedTo"])]
 def summary(ts):
     return {s:sum(t["status"]==s for t in ts) for s in ["Pending","In Progress","Completed"]}
 def sync(t):
@@ -39,7 +39,7 @@ def route_api(route):
         route.fulfill(status=status,headers=cors,content_type="application/json",body=json.dumps(data))
     body=req.post_data_json if method in ["POST","PUT"] and req.post_data and "application/json" in req.headers.get("content-type","") else {}
     if path=="/api/auth/login":
-        account=admin if body["email"]==admin["email"] else member
+        account=next((u for u in [admin,*users] if u["email"]==body["email"]),member)
         return send({"token":"test-token","user":account})
     if path=="/api/auth/register":
         account=dict(_id="new-member",name=body["name"],email=body["email"],role="member",profileImageUrl=None)
@@ -79,6 +79,12 @@ def route_api(route):
         return send([{**u,"pendingTasks":3,"inProgressTasks":2,"completedTasks":1} for u in users])
     if path.startswith("/api/reports/"):
         return route.fulfill(status=200,headers=cors,content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",body=b"mock excel test")
+    if path.startswith("/api/users/") and path.endswith("/role") and method=="PUT":
+        if account["role"]!="admin": return send({"message":"Denied"},403)
+        target=next((u for u in users if u["_id"]==path.split("/")[3]),None)
+        if target is None:return send({"message":"Not found"},404)
+        target["role"]=body["role"]
+        return send({"user":target})
     if path.startswith("/api/users/") and method=="DELETE":
         users[:]=[u for u in users if u["_id"]!=path.split("/")[-1]]
         return send({"message":"Member deleted"})
@@ -122,7 +128,8 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading",name=titles[1])).not_to_be_visible()
     page.get_by_placeholder("Search tasks…").fill("")
     page.get_by_role("checkbox",name="Select Design dashboard").check()
-    page.get_by_role("button",name="Update status",exact=True).click()
+    with page.expect_response(lambda r: r.url.endswith("/api/tasks/t1/status") and r.request.method=="PUT"):
+        page.get_by_role("button",name="Update status",exact=True).click()
     expect(page.get_by_role("heading",name="Design dashboard")).to_be_visible()
     assert next(t for t in tasks if t["title"]=="Design dashboard")["status"]=="Completed"
     page.get_by_role("link",name="New task").click()
@@ -149,6 +156,11 @@ with sync_playwright() as p:
     if screenshots: page.screenshot(path=f"{screenshots}/calendar.png",full_page=True)
     page.get_by_role("link",name="Team Members",exact=True).click()
     expect(page.get_by_role("heading",name="Jamie Lee")).to_be_visible()
+    page.get_by_role("button",name="Make manager: Taylor Kim").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    page.get_by_role("button",name="Confirm role change").click()
+    expect(page.get_by_role("button",name="Make member: Taylor Kim")).to_be_visible()
+    assert second["role"]=="manager"
     page.get_by_role("link",name="Reports",exact=True).click()
     expect(page.get_by_role("heading",name="Task report")).to_be_visible()
     with page.expect_download() as download:
@@ -172,6 +184,56 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Delete",exact=True).click()
     page.get_by_role("button",name="Delete task",exact=True).click()
     expect(page.get_by_role("heading",name="Manage tasks")).to_be_visible()
+    page.get_by_role("button",name="Logout",exact=True).click()
+    expect(page.get_by_text("Welcome Back")).to_be_visible()
+    # Promoted account gets its own workspace and full task-management view.
+    page.get_by_placeholder("john@example.com").fill(second["email"])
+    page.get_by_placeholder("Enter your password").fill("password123")
+    page.get_by_role("button",name="LOGIN",exact=True).click()
+    expect(page.get_by_role("heading",name="Welcome back, Taylor")).to_be_visible()
+    assert "/manager/dashboard" in page.url
+    expect(page.locator(".sidebar-profile .role-pill")).to_have_text("Manager")
+    page.goto("http://127.0.0.1:5173/admin/users")
+    expect(page.get_by_role("heading",name="Welcome back, Taylor")).to_be_visible()
+    assert "/manager/dashboard" in page.url
+    page.get_by_role("link",name="Manage Tasks",exact=True).click()
+    expect(page.get_by_role("heading",name=titles[0])).to_be_visible()
+    page.get_by_role("link",name="New task").click()
+    expect(page.get_by_role("heading",name="Create task")).to_be_visible()
+    page.get_by_placeholder("e.g. Design the homepage").fill("Manager-created task")
+    page.get_by_text("Jamie Lee",exact=True).click()
+    page.get_by_role("button",name="Create task",exact=True).click()
+    expect(page.get_by_role("heading",name="Manager-created task")).to_be_visible()
+    assert "/manager/tasks/" in page.url
+    expect(page.get_by_role("link",name="Edit task")).to_be_visible()
+    expect(page.get_by_role("button",name="Delete",exact=True)).not_to_be_visible()
+    page.get_by_role("link",name="Edit task").click()
+    page.get_by_placeholder("e.g. Design the homepage").fill("Manager-updated task")
+    page.get_by_role("button",name="Save changes").click()
+    expect(page.get_by_role("heading",name="Manager-updated task")).to_be_visible()
+    page.get_by_role("link",name="Team Members",exact=True).click()
+    expect(page.get_by_role("heading",name="Jamie Lee")).to_be_visible()
+    expect(page.get_by_role("button",name="Make manager: Jamie Lee")).not_to_be_visible()
+    expect(page.get_by_role("button",name="Remove Jamie Lee")).not_to_be_visible()
+    expect(page.get_by_role("button",name="Export Excel")).not_to_be_visible()
+    if screenshots: page.screenshot(path=f"{screenshots}/manager-team.png",full_page=True)
+    page.get_by_role("link",name="Reports",exact=True).click()
+    expect(page.get_by_role("heading",name="Task report")).to_be_visible()
+    expect(page.get_by_role("heading",name="Team workload report")).not_to_be_visible()
+    page.get_by_role("link",name="Settings",exact=True).click()
+    expect(page.get_by_label("Account role")).to_have_value("Manager")
+    page.get_by_role("button",name="Logout",exact=True).click()
+    expect(page.get_by_text("Welcome Back")).to_be_visible()
+    # Admin can demote a manager without deleting the account.
+    page.get_by_placeholder("john@example.com").fill(admin["email"])
+    page.get_by_placeholder("Enter your password").fill("password123")
+    page.get_by_role("button",name="LOGIN",exact=True).click()
+    page.get_by_role("link",name="Team Members",exact=True).click()
+    page.get_by_role("button",name="Make member: Taylor Kim").click()
+    page.get_by_role("button",name="Confirm role change").click()
+    expect(page.get_by_role("button",name="Make manager: Taylor Kim")).to_be_visible()
+    assert second["role"]=="member"
+    if screenshots: page.screenshot(path=f"{screenshots}/admin-team.png",full_page=True)
     page.get_by_role("button",name="Logout",exact=True).click()
     expect(page.get_by_text("Welcome Back")).to_be_visible()
     page.get_by_placeholder("john@example.com").fill(member["email"])
@@ -207,5 +269,5 @@ with sync_playwright() as p:
     expect(reg.get_by_role("heading",name="Welcome back, New")).to_be_visible()
     assert not errors, errors
     assert ("POST","/api/tasks") in requests and ("PUT","/api/tasks/created-task/todo") in requests and ("DELETE","/api/tasks/created-task") in requests
-    print("PASS: admin and member login, registration, role guard, dashboard, search, create/edit/delete, checklist, calendar, members, reports, profile, theme, notifications and responsive navigation; no page errors.")
+    print("PASS: admin, manager and member login, promotion/demotion, manager task creation/editing and restricted controls, role guards, registration, dashboard, search, create/edit/delete, checklist, calendar, members, reports, profile, theme, notifications and responsive navigation; no page errors.")
     browser.close()

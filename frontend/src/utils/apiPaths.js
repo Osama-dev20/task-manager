@@ -11,6 +11,7 @@ export const API_PATHS = {
     GET_ALL_USERS: "/api/users",
     GET_USER_BY_ID: (id) => `/api/users/${id}`,
     DELETE_USER: (id) => `/api/users/${id}`,
+    UPDATE_ROLE: (id) => `/api/users/${id}/role`,
   },
   TASKS: {
     GET_DASHBOARD_DATA: "/api/tasks/dashboard",

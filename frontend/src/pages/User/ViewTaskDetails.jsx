@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { LuArrowLeft, LuCalendarDays, LuExternalLink, LuPencil, LuTrash2, LuUserRound, LuClipboardList } from "react-icons/lu";
 import toast from "react-hot-toast";
+import { canManageTasks, canManageAccounts, roleBase } from "../../utils/roles";
 import { useAuth } from "../../context/AuthContext";
 import { API_PATHS as P } from "../../utils/apiPaths";
 import api from "../../utils/axiosinstance";
@@ -10,8 +11,11 @@ import { formatDate, safeLink, STATUSES } from "../../utils/taskUtils";
 import useResource from "../../hooks/useResource";
 import { Avatar, Badge, Empty, PageHeader, Progress, ResourceState } from "../../components/workspace/UI";
 
-function TaskDetail({ task, admin, refresh }) {
+function TaskDetail({ task, role, refresh }) {
   const navigate = useNavigate();
+  const managing = canManageTasks(role);
+  const admin = canManageAccounts(role);
+  const base = roleBase(role);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const checklist = task.todoChecklist || [];
@@ -24,11 +28,11 @@ function TaskDetail({ task, admin, refresh }) {
   }
   async function deleteTask() {
     setBusy(true);
-    try { await api.delete(P.TASKS.DELETE_TASK(task._id)); toast.success("Task deleted"); navigate("/admin/tasks", { replace: true }); }
+    try { await api.delete(P.TASKS.DELETE_TASK(task._id)); toast.success("Task deleted"); navigate(base + "/tasks", { replace: true }); }
     catch (err) { toast.error(errorMessage(err)); setBusy(false); setConfirmDelete(false); }
   }
   return <>
-    <PageHeader title={task.title} subtitle={`Created ${formatDate(task.createdAt)}`}>{admin && <><Link className="btn secondary" to={`/admin/tasks/${task._id}/edit`}><LuPencil /> Edit task</Link><button className="btn danger" onClick={() => setConfirmDelete(true)} disabled={busy}><LuTrash2 /> Delete</button></>}</PageHeader>
+    <PageHeader title={task.title} subtitle={`Created ${formatDate(task.createdAt)}`}>{managing && <Link className="btn secondary" to={`${base}/tasks/${task._id}/edit`}><LuPencil /> Edit task</Link>}{admin && <button className="btn danger" onClick={() => setConfirmDelete(true)} disabled={busy}><LuTrash2 /> Delete</button>}</PageHeader>
     <div className="task-form-layout"><div>
       <section className="surface form-panel"><div className="badge-row"><Badge value={task.status} /><Badge value={task.priority} priority /></div><h2>Description</h2><p className="description-text">{task.description || "No description has been added."}</p><hr className="soft-divider" />
         <div className="section-head"><h2>Task checklist</h2><span className="muted small">{done} of {checklist.length} complete</span></div><Progress value={task.progress} status={task.status} />
@@ -42,7 +46,6 @@ function TaskDetail({ task, admin, refresh }) {
 export default function ViewTaskDetails() {
   const { id } = useParams();
   const { user } = useAuth();
-  const admin = user.role === "admin";
   const resource = useResource(P.TASKS.GET_TASK_BY_ID(id));
-  return <><Link className="back-link" to={admin ? "/admin/tasks" : "/user/tasks"}><LuArrowLeft /> Back to tasks</Link><ResourceState resource={resource}>{resource.data && <TaskDetail task={resource.data} admin={admin} refresh={resource.refresh} />}</ResourceState></>;
+  return <><Link className="back-link" to={roleBase(user.role) + "/tasks"}><LuArrowLeft /> Back to tasks</Link><ResourceState resource={resource}>{resource.data && <TaskDetail task={resource.data} role={user.role} refresh={resource.refresh} />}</ResourceState></>;
 }

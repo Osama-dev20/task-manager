@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import api from "../../utils/axiosinstance";
 import { API_PATHS as P } from "../../utils/apiPaths";
 import { errorMessage, uploadPhoto } from "../../utils/services";
+import { roleLabel } from "../../utils/roles";
 import { useAuth } from "../../context/AuthContext";
 import { readPreferences } from "../../utils/taskUtils";
 import { validateEmail } from "../../utils/helper";
@@ -43,7 +44,7 @@ export default function Settings() {
       <label className="form-field">Full name<input value={name} required onChange={e => setName(e.target.value)} /></label>
       <label className="form-field">Email address<input type="email" value={email} required onChange={e => setEmail(e.target.value)} /></label>
       <label className="form-field">New password<input type="password" autoComplete="new-password" value={password} placeholder="Leave blank to keep current password" onChange={e => setPassword(e.target.value)} /></label>
-      <label className="form-field">Account role<input value={user.role === "admin" ? "Administrator" : "Member"} readOnly /></label>
+      <label className="form-field">Account role<input value={roleLabel(user.role)} readOnly /></label>
       {error && <p className="form-error" role="alert">{error}</p>}<button className="btn primary" disabled={busy}><LuSave />{busy ? "Saving…" : "Save profile"}</button>
     </form>
     <section className="surface form-panel"><h2>Preferences</h2><p className="muted small">These preferences are saved on this browser.</p><hr className="soft-divider"/>
